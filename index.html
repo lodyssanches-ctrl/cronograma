@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cronograma de Actividades y Gestión Operativa | Arekuna / Xiro</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#0F2942',
+              cobalt: '#1E40AF',
+              teal: '#0D9488',
+              bg: '#F4F7FA',
+              border: '#E2E8F0',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilos base y scrollbar elegante */
+    body {
+      background-color: #F4F7FA;
+      color: #1E293B;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .font-heading {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    /* Animación suave de pulso para el indicador en vivo */
+    @keyframes livePulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.45; }
+    }
+    .animate-live-pulse {
+      animation: livePulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    /* Scrollbar limpio para tablas y columnas Kanban */
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 7px;
+      width: 7px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Contenedor raíz exclusivo para impresión directa en entorno sandbox / iframe */
+    #print-report-root {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: letter landscape;
+        margin: 10mm;
+      }
+      html, body {
+        background-color: #FFFFFF !important;
+        color: #0F172A !important;
+        height: auto !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body > *:not(#print-report-root) {
+        display: none !important;
+      }
+      #print-report-root {
+        display: block !important;
+        width: 100% !important;
+        background: #FFFFFF !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- BARRA SUPERIOR EJECUTIVA -->
+  <header class="bg-[#0F2942] text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+        <!-- Identidad y Título -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0D9488] to-[#1E40AF] flex items-center justify-center shadow-inner shrink-0 border border-white/15">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">
+                Cronograma de Actividades y Gestión Operativa
+              </h1>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0D9488]/25 text-teal-200 border border-teal-400/30">
+                Arekuna / Xiro
+              </span>
+            </div>
+            <p class="text-xs text-slate-300 mt-0.5">
+              Tablero Ejecutivo • Planificación Operativa, Regulatoria y Comercial en Vivo
+            </p>
+          </div>
+        </div>
+
+        <!-- Controles en Vivo y Acciones de Reporte -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Indicador de Sincronización cada 10s -->
+          <div id="syncStatusPill" class="flex items-center gap-2.5 bg-white/10 hover:bg-white/15 transition-colors px-3 py-1.5 rounded-xl border border-white/15 text-xs">
+            <span class="relative flex h-2.5 w-2.5">
+              <span id="syncPulseDot" class="animate-live-pulse absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span id="syncSolidDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+            </span>
+            <div class="flex flex-col">
+              <span id="syncStatusText" class="font-semibold text-white leading-none">Conectado a Drive</span>
+              <span class="text-[10px] text-slate-300 mt-1 leading-none">
+                Revisión en <strong id="countdownText" class="text-teal-300 font-bold tabular-nums">10s</strong>
+              </span>
+            </div>
+          </div>
+
+          <!-- Botón Sincronizar Ahora -->
+          <button
+            id="btnSyncNow"
+            type="button"
+            title="Forzar actualización inmediata desde Google Drive"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] active:scale-[0.98] text-white text-xs font-semibold transition-all shadow-sm cursor-pointer"
+          >
+            <svg id="syncSpinnerIcon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Sincronizar</span>
+          </button>
+
+          <!-- Botón Principal: Imprimir / Generar PDF Ejecutivo -->
+          <button
+            id="btnPrint"
+            type="button"
+            title="Generar vista de impresión y guardar como PDF"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#0F2942] hover:bg-slate-100 active:scale-[0.98] text-xs font-bold transition-all shadow-sm cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-[#1E40AF]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span>Imprimir / PDF</span>
+          </button>
+
+          <!-- Botón Respaldo Infalible: Descargar Reporte HTML / Word-ready -->
+          <button
+            id="btnDownloadReport"
+            type="button"
+            title="Descargar reporte ejecutivo autónoma en HTML (compatible con navegador y Microsoft Word)"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-all border border-white/15 cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden sm:inline">Descargar Reporte</span>
+          </button>
+
+          <!-- Botón Configuración / URL CSV -->
+          <button
+            id="btnOpenConfig"
+            type="button"
+            title="Configurar enlace de Google Drive / Google Sheets"
+            class="inline-flex items-center justify-center p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all border border-white/15 cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- BANNER DISCRETO DE ORIGEN Y ESTADO DE SINCRONIZACIÓN -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-[#E2E8F0] shadow-xs text-xs text-slate-600">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-[#0D9488]"></span>
+        <span>
+          Documento origen: <strong class="text-[#0F2942]">Cronograma de Actividades</strong>
+          <span class="text-slate-400 mx-1">•</span>
+          <span class="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">ID: 1hQs8lS9jMnbNgOO_f0sqi9nE8Wz3Z7Zr</span>
+        </span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="dataSourceBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+          Base sincronizada (8 registros)
+        </span>
+        <span id="lastSyncTimestamp" class="text-slate-500">Última verificación: recién cargado</span>
+      </div>
+    </div>
+
+    <!-- FRANJA DE PRÓXIMOS HITOS / ALERTAS INMEDIATAS (SPOTLIGHT STRIP) -->
+    <section aria-label="Próximos Hitos Inmediatos" class="bg-gradient-to-r from-[#0F2942] via-[#133353] to-[#0F2942] rounded-2xl p-4 sm:p-5 text-white shadow-sm border border-[#1E40AF]/30">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-400/20 text-amber-300 border border-amber-400/30">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </span>
+          <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-teal-200">
+            Foco Inmediato • Hitos Agendados de Corto Plazo
+          </h2>
+        </div>
+        <span class="text-[11px] text-slate-300">Haz clic en cualquier hito para resaltarlo en el cronograma</span>
+      </div>
+
+      <div id="spotlightGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <!-- Renderizado dinámicamente desde ACT-01, ACT-02 y ACT-03 -->
+      </div>
+    </section>
+
+    <!-- SECCIÓN 1: TARJETAS KPI EJECUTIVAS CON BARRAS DE PROGRESO -->
+    <section aria-label="Indicadores Clave" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Total Actividades -->
+      <button
+        type="button"
+        data-kpi-filter="ALL"
+        class="kpi-card group text-left bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-xs hover:shadow-md hover:border-[#1E40AF]/40 transition-all cursor-pointer flex flex-col justify-between"
+      >
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Actividades</span>
+            <div class="w-8 h-8 rounded-xl bg-slate-100 text-[#0F2942] flex items-center justify-center group-hover:bg-[#0F2942] group-hover:text-white transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+            </div>
+          </div>
+          <div class="mt-2.5 flex items-baseline gap-2.5">
+            <span id="kpiTotal" class="text-3xl font-extrabold text-[#0F2942] tabular-nums font-heading">8</span>
+            <span class="text-xs font-semibold text-slate-500">100% del plan</span>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-[#0F2942] rounded-full w-full"></div>
+          </div>
+          <p class="mt-1.5 text-[11px] text-slate-500">Mostrar todas las gestiones</p>
+        </div>
+      </button>
+
+      <!-- KPI 2: Programadas / Próximas -->
+      <button
+        type="button"
+        data-kpi-filter="Programada"
+        class="kpi-card group text-left bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-xs hover:shadow-md hover:border-[#2563EB]/40 transition-all cursor-pointer flex flex-col justify-between"
+      >
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#1E40AF]">Programadas / Próximas</span>
+            <div class="w-8 h-8 rounded-xl bg-[#DBEAFE] text-[#1E40AF] flex items-center justify-center group-hover:bg-[#2563EB] group-hover:text-white transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+          <div class="mt-2.5 flex items-baseline gap-2.5">
+            <span id="kpiProgramadas" class="text-3xl font-extrabold text-[#0F2942] tabular-nums font-heading">3</span>
+            <span id="kpiProgramadasPct" class="text-xs font-bold px-2 py-0.5 rounded-full bg-[#DBEAFE] text-[#1E40AF]">37.5%</span>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="kpiProgramadasBar" class="h-full bg-[#2563EB] rounded-full transition-all duration-500" style="width: 37.5%"></div>
+          </div>
+          <p class="mt-1.5 text-[11px] text-slate-500">Reuniones e inducciones con fecha</p>
+        </div>
+      </button>
+
+      <!-- KPI 3: En Curso / Preaprobadas -->
+      <button
+        type="button"
+        data-kpi-filter="EN_CURSO_PREAPROBADA"
+        class="kpi-card group text-left bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-xs hover:shadow-md hover:border-[#0D9488]/40 transition-all cursor-pointer flex flex-col justify-between"
+      >
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#0D9488]">En Curso / Preaprobadas</span>
+            <div class="w-8 h-8 rounded-xl bg-[#CCFBF1] text-[#0D9488] flex items-center justify-center group-hover:bg-[#0D9488] group-hover:text-white transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+          <div class="mt-2.5 flex items-baseline gap-2.5">
+            <span id="kpiActivas" class="text-3xl font-extrabold text-[#0F2942] tabular-nums font-heading">3</span>
+            <span id="kpiActivasPct" class="text-xs font-bold px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534]">37.5%</span>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="kpiActivasBar" class="h-full bg-[#0D9488] rounded-full transition-all duration-500" style="width: 37.5%"></div>
+          </div>
+          <p class="mt-1.5 text-[11px] text-slate-500">Operativas activas y preaprobada</p>
+        </div>
+      </button>
+
+      <!-- KPI 4: Pendientes por Agendar -->
+      <button
+        type="button"
+        data-kpi-filter="Pendiente"
+        class="kpi-card group text-left bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-xs hover:shadow-md hover:border-[#DC2626]/40 transition-all cursor-pointer flex flex-col justify-between"
+      >
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#991B1B]">Pendientes por Agendar</span>
+            <div class="w-8 h-8 rounded-xl bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center group-hover:bg-[#DC2626] group-hover:text-white transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
+          </div>
+          <div class="mt-2.5 flex items-baseline gap-2.5">
+            <span id="kpiPendientes" class="text-3xl font-extrabold text-[#0F2942] tabular-nums font-heading">2</span>
+            <span id="kpiPendientesPct" class="text-xs font-bold px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B]">25.0%</span>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="kpiPendientesBar" class="h-full bg-[#DC2626] rounded-full transition-all duration-500" style="width: 25%"></div>
+          </div>
+          <p class="mt-1.5 text-[11px] text-slate-500">Por coordinar fecha o logística</p>
+        </div>
+      </button>
+    </section>
+
+    <!-- SECCIÓN 2: BARRA DE FILTROS, BÚSQUEDA Y CONMUTADOR DE VISTA TRIPLE -->
+    <section class="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-xs space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <!-- Búsqueda y Selectores -->
+        <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 flex-1">
+          <!-- Buscador -->
+          <div class="relative flex-1 min-w-[210px]">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Buscar actividad, entidad, contacto o detalle..."
+              class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF] transition-all"
+            />
+          </div>
+
+          <!-- Filtro por Estado -->
+          <select
+            id="filterStatus"
+            aria-label="Filtrar por estado"
+            class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs sm:text-sm text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF] cursor-pointer"
+          >
+            <option value="ALL">Todos los estados</option>
+            <option value="Programada">Programada</option>
+            <option value="En Curso">En Curso</option>
+            <option value="Preaprobada">Preaprobada</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="Completada">Completada</option>
+            <option value="Cancelada">Cancelada</option>
+          </select>
+
+          <!-- Filtro por Unidad / Entidad -->
+          <select
+            id="filterUnit"
+            aria-label="Filtrar por unidad o entidad"
+            class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs sm:text-sm text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF] cursor-pointer"
+          >
+            <option value="ALL">Todas las unidades / entidades</option>
+          </select>
+        </div>
+
+        <!-- Conmutador de Vista Triple: Tabla Compacta | Kanban por Estado | Línea de Tiempo -->
+        <div class="flex items-center justify-between sm:justify-end">
+          <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 gap-0.5">
+            <button
+              type="button"
+              id="btnViewTable"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#0F2942] shadow-xs transition-all cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span>Tabla</span>
+            </button>
+            <button
+              type="button"
+              id="btnViewKanban"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0F2942] transition-all cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+              </svg>
+              <span>Kanban</span>
+            </button>
+            <button
+              type="button"
+              id="btnViewTimeline"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0F2942] transition-all cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Línea de Tiempo</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Indicador de Filtros Activos -->
+      <div id="activeFilterBanner" class="hidden items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#1E40AF]/8 border border-[#1E40AF]/20 text-xs text-[#0F2942]">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-semibold">Filtro activo:</span>
+          <span id="activeFilterDescription" class="px-2.5 py-0.5 rounded-full bg-[#1E40AF] text-white font-medium"></span>
+          <span id="filteredCountText" class="text-slate-600"></span>
+        </div>
+        <button
+          type="button"
+          id="btnClearFilters"
+          class="inline-flex items-center gap-1 font-semibold text-[#1E40AF] hover:text-[#0F2942] underline cursor-pointer"
+        >
+          <span>Limpiar filtros</span>
+        </button>
+      </div>
+
+      <!-- VISTA A: TABLA COMPACTA ESTRUCTURADA -->
+      <div id="tableViewContainer" class="overflow-x-auto custom-scrollbar rounded-xl border border-slate-200">
+        <table class="w-full text-left border-collapse min-w-[1120px]">
+          <thead>
+            <tr class="bg-[#0F2942] text-white text-[11px] uppercase tracking-wider">
+              <th class="py-3 px-3 font-semibold w-24">ID</th>
+              <th class="py-3 px-3 font-semibold w-28">Empresa / Área</th>
+              <th class="py-3 px-3 font-semibold w-40">Fecha / Frecuencia</th>
+              <th class="py-3 px-3 font-semibold w-28">Hora</th>
+              <th class="py-3 px-3 font-semibold w-36">Unidad / Entidad</th>
+              <th class="py-3 px-3 font-semibold min-w-[190px]">Actividad / Tema Principal</th>
+              <th class="py-3 px-3 font-semibold min-w-[210px]">Detalle y Alcance</th>
+              <th class="py-3 px-3 font-semibold w-40">Involucrados / Contactos</th>
+              <th class="py-3 px-3 font-semibold w-32">Estado</th>
+              <th class="py-3 px-3 font-semibold min-w-[170px]">Observaciones</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm bg-white">
+            <!-- Filas renderizadas dinámicamente -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- VISTA B: TABLERO KANBAN POR ESTADO -->
+      <div id="kanbanViewContainer" class="hidden grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 pt-1">
+        <!-- Columnas Kanban renderizadas dinámicamente -->
+      </div>
+
+      <!-- VISTA C: LÍNEA DE TIEMPO CRONOLÓGICA -->
+      <div id="timelineViewContainer" class="hidden space-y-3.5 pt-1">
+        <!-- Tarjetas cronológicas renderizadas dinámicamente -->
+      </div>
+
+      <!-- Estado vacío si no hay resultados -->
+      <div id="emptyStateContainer" class="hidden py-12 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-[#0F2942]">No se encontraron actividades con los filtros aplicados</h3>
+        <p class="text-xs text-slate-500 mt-1">Prueba ajustando el término de búsqueda o limpia los filtros activos.</p>
+        <button
+          type="button"
+          id="btnEmptyReset"
+          class="mt-4 px-4 py-2 rounded-xl bg-[#0F2942] text-white text-xs font-semibold hover:bg-[#1E40AF] transition-colors cursor-pointer"
+        >
+          Restablecer vista completa
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- CONTENEDOR RAÍZ PARA IMPRESIÓN NATIVA EN IFRAME / SANDBOX -->
+  <div id="print-report-root" aria-hidden="true"></div>
+
+  <!-- TOAST DE NOTIFICACIÓN NO INTRUSIVA -->
+  <div
+    id="toastNotification"
+    class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-[#0F2942] text-white px-4 py-3 rounded-xl shadow-xl border border-white/15 text-xs font-medium max-w-sm"
+  >
+    <span class="w-2 h-2 rounded-full bg-teal-400 shrink-0"></span>
+    <span id="toastMessage">Reporte generado correctamente.</span>
+  </div>
+
+  <!-- MODAL DE CONFIGURACIÓN DE CONEXIÓN GOOGLE DRIVE / SHEETS -->
+  <div id="configModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden">
+      <div class="bg-[#0F2942] px-6 py-4 flex items-center justify-between text-white">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5 text-teal-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
+          <h3 class="font-bold text-base">Configuración de Sincronización con Google Drive</h3>
+        </div>
+        <button id="btnCloseConfig" type="button" class="text-slate-300 hover:text-white p-1 rounded-lg cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-sm text-slate-600">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+          <p class="font-semibold text-[#0F2942]">Estado de la conexión automática (cada 10 segundos):</p>
+          <p id="modalConnectionDetail" class="text-slate-600 leading-relaxed">
+            El sistema consulta automáticamente los endpoints públicos CSV de Google Drive para el documento <code class="bg-slate-200/70 px-1 rounded">1hQs8lS9jMnbNgOO_f0sqi9nE8Wz3Z7Zr</code>.
+          </p>
+        </div>
+
+        <div>
+          <label for="customCsvUrlInput" class="block text-xs font-bold uppercase tracking-wider text-[#0F2942] mb-1.5">
+            URL CSV Personalizada (Opcional — Google Sheets "Publicar en la web")
+          </label>
+          <input
+            id="customCsvUrlInput"
+            type="url"
+            placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/30 focus:border-[#1E40AF]"
+          />
+          <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+            <strong>¿Cómo habilitar edición en vivo desde Excel/Drive?</strong> Si tu archivo es un <code class="bg-slate-100 px-1 rounded">.xlsx</code> privado en Drive, ábrelo con <strong>Hojas de cálculo de Google</strong>, ve a <em>Archivo → Compartir → Publicar en la web</em>, selecciona la pestaña <strong>Cronograma</strong> en formato <strong>CSV</strong> y pega aquí el enlace generado.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button
+            id="btnResetCsvUrl"
+            type="button"
+            class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+          >
+            Usar ID por defecto
+          </button>
+          <button
+            id="btnSaveCsvUrl"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold shadow-xs cursor-pointer"
+          >
+            Guardar y Sincronizar Ahora
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 border-t border-slate-200/70 mt-6">
+    <span>Arekuna / Xiro • Tablero Ejecutivo de Seguimiento Operativo y Comercial</span>
+    <span>Actualización automática activa cada 10 segundos</span>
+  </footer>
+
+  <!-- LÓGICA DE APLICACIÓN, POLLING EN TIEMPO REAL, GRÁFICOS CANVAS Y REPORTE PDF/IMPRESIÓN -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONFIGURACIÓN Y DATOS BASE EXACTOS DEL DOCUMENTO DE GOOGLE DRIVE
+      // =========================================================================
+      const DRIVE_FILE_ID = '1hQs8lS9jMnbNgOO_f0sqi9nE8Wz3Z7Zr';
+      const STORAGE_KEY_URL = 'arekuna_cronograma_csv_url_v1';
+      const POLL_INTERVAL_SECONDS = 10;
+
+      const DEFAULT_ENDPOINTS = [
+        `https://docs.google.com/spreadsheets/d/${DRIVE_FILE_ID}/export?format=csv&gid=0`,
+        `https://docs.google.com/spreadsheets/d/${DRIVE_FILE_ID}/gviz/tq?tqx=out:csv`
+      ];
+
+      // 8 registros exactos de la pestaña "Cronograma" del documento en Drive
+      const INITIAL_ACTIVITIES = [
+        {
+          id: 'ACT-01',
+          empresa: 'Arekuna',
+          fecha: 'Viernes 11/12/2026',
+          hora: 'Por definir',
+          unidad: 'Xiro',
+          actividad: 'Inducción de pólizas para venta de contado',
+          detalle: 'Capacitación al equipo para el ofrecimiento comercial de pólizas en operaciones de venta de contado.',
+          involucrados: 'Equipo Xiro',
+          estado: 'Programada',
+          observaciones: 'Confirmar hora de inicio de la inducción.'
+        },
+        {
+          id: 'ACT-02',
+          empresa: 'Arekuna',
+          fecha: 'Martes 15/12/2026',
+          hora: '9:00 a. m.',
+          unidad: 'Sudeaseg',
+          actividad: 'Inducción normativa, finanzas y contabilidad',
+          detalle: 'Sesión sobre normativa vigente, regulaciones del sector asegurador y lineamientos financieros/contables.',
+          involucrados: 'Representantes Sudeaseg',
+          estado: 'Programada',
+          observaciones: 'Preparar agenda de dudas regulatorias y contables.'
+        },
+        {
+          id: 'ACT-03',
+          empresa: 'Arekuna',
+          fecha: 'Martes 15/12/2026',
+          hora: '4:00 p. m.',
+          unidad: 'Corporativo / Pólizas',
+          actividad: 'Reunión con Pedro Cortéz — Póliza colectiva',
+          detalle: 'Análisis y revisión para la aprobación de propuesta de póliza colectiva.',
+          involucrados: 'Pedro Cortéz',
+          estado: 'Programada',
+          observaciones: ''
+        },
+        {
+          id: 'ACT-04',
+          empresa: 'Arekuna',
+          fecha: 'Todos los miércoles',
+          hora: 'Recurrente',
+          unidad: 'Legendsoft',
+          actividad: 'Reunión semanal de seguimiento de avances',
+          detalle: 'Revisión periódica de estatus, entregables y evolución de desarrollos/implementaciones.',
+          involucrados: 'Equipo Legendsoft',
+          estado: 'En Curso',
+          observaciones: 'Frecuencia semanal (cada miércoles).'
+        },
+        {
+          id: 'ACT-05',
+          empresa: 'Arekuna',
+          fecha: 'Inmediato / Operativo',
+          hora: 'N/A',
+          unidad: 'Arekuna',
+          actividad: 'Habilitación de emisión de pólizas Tugruero',
+          detalle: 'Gestión operativa para la emisión directa de pólizas Tugruero.',
+          involucrados: 'Operaciones Arekuna',
+          estado: 'En Curso',
+          observaciones: 'Capacidad operativa confirmada; validar flujo de emisión.'
+        },
+        {
+          id: 'ACT-06',
+          empresa: 'Arekuna',
+          fecha: 'Por agendar',
+          hora: 'Por definir',
+          unidad: 'Arekuna / Relly',
+          actividad: 'Presentación de gama de productos Arekuna',
+          detalle: 'Solicitud de reunión derivada de Javier Machek para presentar portafolio de productos Arekuna.',
+          involucrados: 'Relly, José (ref. Javier Machek)',
+          estado: 'Pendiente',
+          observaciones: 'Coordinar fecha con José'
+        },
+        {
+          id: 'ACT-07',
+          empresa: 'Arekuna',
+          fecha: 'Enero 2027',
+          hora: 'N/A',
+          unidad: 'Instituto de Caracas (CCS)',
+          actividad: 'Contratación de póliza estudiantil',
+          detalle: 'Recepción de data completa del alumnado en enero para formalizar la contratación de la póliza.',
+          involucrados: 'Instituto de Caracas',
+          estado: 'Preaprobada',
+          observaciones: 'Propuesta preaprobada; en espera de base de datos en enero.'
+        },
+        {
+          id: 'ACT-08',
+          empresa: 'Arekuna',
+          fecha: 'Principios de 2027',
+          hora: 'N/A',
+          unidad: 'Serdica',
+          actividad: 'Visita comercial / operativa a Maracaibo',
+          detalle: 'Coordinación de viaje y agenda de trabajo presencial en sede Serdica Maracaibo.',
+          involucrados: 'Leslie / Raniere López',
+          estado: 'Pendiente',
+          observaciones: 'Planificar logística de viaje a inicios de 2027.'
+        }
+      ];
+
+      // Paleta semántica de estados recomendada
+      const STATUS_STYLES = {
+        'Completada': { bg: '#DCFCE7', text: '#166534', dot: '#16A34A', border: '#86EFAC' },
+        'Preaprobada': { bg: '#DCFCE7', text: '#166534', dot: '#16A34A', border: '#5EEAD4' },
+        'Programada': { bg: '#DBEAFE', text: '#1E40AF', dot: '#2563EB', border: '#93C5FD' },
+        'En Curso': { bg: '#FEF3C7', text: '#92400E', dot: '#D97706', border: '#FCD34D' },
+        'Pendiente': { bg: '#FEE2E2', text: '#991B1B', dot: '#DC2626', border: '#FCA5A5' },
+        'Cancelada': { bg: '#F1F5F9', text: '#475569', dot: '#64748B', border: '#CBD5E1' }
+      };
+
+      // =========================================================================
+      // 2. ESTADO REACTIVO DE LA APLICACIÓN
+      // =========================================================================
+      const state = {
+        activities: [...INITIAL_ACTIVITIES],
+        lastDataHash: JSON.stringify(INITIAL_ACTIVITIES),
+        searchQuery: '',
+        statusFilter: 'ALL',
+        unitFilter: 'ALL',
+        highlightedId: null,
+        viewMode: 'table',       // 'table' | 'kanban' | 'timeline'
+        countdown: POLL_INTERVAL_SECONDS,
+        isSyncing: false,
+        liveConnected: false,
+        customCsvUrl: localStorage.getItem(STORAGE_KEY_URL) || ''
+      };
+
+      // =========================================================================
+      // 3. REFERENCIAS AL DOM
+      // =========================================================================
+      const dom = {
+        syncStatusText: document.getElementById('syncStatusText'),
+        syncPulseDot: document.getElementById('syncPulseDot'),
+        syncSolidDot: document.getElementById('syncSolidDot'),
+        countdownText: document.getElementById('countdownText'),
+        btnSyncNow: document.getElementById('btnSyncNow'),
+        syncSpinnerIcon: document.getElementById('syncSpinnerIcon'),
+        btnPrint: document.getElementById('btnPrint'),
+        btnDownloadReport: document.getElementById('btnDownloadReport'),
+        btnOpenConfig: document.getElementById('btnOpenConfig'),
+        dataSourceBadge: document.getElementById('dataSourceBadge'),
+        lastSyncTimestamp: document.getElementById('lastSyncTimestamp'),
+        spotlightGrid: document.getElementById('spotlightGrid'),
+
+        // KPIs
+        kpiTotal: document.getElementById('kpiTotal'),
+        kpiProgramadas: document.getElementById('kpiProgramadas'),
+        kpiProgramadasPct: document.getElementById('kpiProgramadasPct'),
+        kpiProgramadasBar: document.getElementById('kpiProgramadasBar'),
+        kpiActivas: document.getElementById('kpiActivas'),
+        kpiActivasPct: document.getElementById('kpiActivasPct'),
+        kpiActivasBar: document.getElementById('kpiActivasBar'),
+        kpiPendientes: document.getElementById('kpiPendientes'),
+        kpiPendientesPct: document.getElementById('kpiPendientesPct'),
+        kpiPendientesBar: document.getElementById('kpiPendientesBar'),
+
+        // Filtros y vistas
+        searchInput: document.getElementById('searchInput'),
+        filterStatus: document.getElementById('filterStatus'),
+        filterUnit: document.getElementById('filterUnit'),
+        btnViewTable: document.getElementById('btnViewTable'),
+        btnViewKanban: document.getElementById('btnViewKanban'),
+        btnViewTimeline: document.getElementById('btnViewTimeline'),
+        activeFilterBanner: document.getElementById('activeFilterBanner'),
+        activeFilterDescription: document.getElementById('activeFilterDescription'),
+        filteredCountText: document.getElementById('filteredCountText'),
+        btnClearFilters: document.getElementById('btnClearFilters'),
+        tableViewContainer: document.getElementById('tableViewContainer'),
+        scheduleTableBody: document.getElementById('scheduleTableBody'),
+        kanbanViewContainer: document.getElementById('kanbanViewContainer'),
+        timelineViewContainer: document.getElementById('timelineViewContainer'),
+        emptyStateContainer: document.getElementById('emptyStateContainer'),
+        btnEmptyReset: document.getElementById('btnEmptyReset'),
+
+        // Impresión y notificaciones
+        printReportRoot: document.getElementById('print-report-root'),
+        toastNotification: document.getElementById('toastNotification'),
+        toastMessage: document.getElementById('toastMessage'),
+
+        // Modal Configuración
+        configModal: document.getElementById('configModal'),
+        btnCloseConfig: document.getElementById('btnCloseConfig'),
+        customCsvUrlInput: document.getElementById('customCsvUrlInput'),
+        btnSaveCsvUrl: document.getElementById('btnSaveCsvUrl'),
+        btnResetCsvUrl: document.getElementById('btnResetCsvUrl'),
+        modalConnectionDetail: document.getElementById('modalConnectionDetail')
+      };
+
+      // =========================================================================
+      // 4. UTILIDADES GENERALES Y TOAST NO INTRUSIVO
+      // =========================================================================
+      let toastTimeout = null;
+      function showToast(msg) {
+        dom.toastMessage.textContent = msg;
+        dom.toastNotification.classList.remove('hidden');
+        dom.toastNotification.classList.add('flex');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          dom.toastNotification.classList.add('hidden');
+          dom.toastNotification.classList.remove('flex');
+        }, 4000);
+      }
+
+      function normalizeText(str) {
+        return String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .trim();
+      }
+
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // =========================================================================
+      // 5. PARSER CSV INTELIGENTE Y SINCRONIZACIÓN CADA 10 SEGUNDOS
+      // =========================================================================
+      function parseCSVRows(csvText) {
+        const rows = [];
+        let currentRow = [];
+        let currentField = '';
+        let inQuotes = false;
+
+        const sample = csvText.slice(0, 1000);
+        const commaCount = (sample.match(/,/g) || []).length;
+        const semiCount = (sample.match(/;/g) || []).length;
+        const delimiter = semiCount > commaCount ? ';' : ',';
+
+        for (let i = 0; i < csvText.length; i++) {
+          const char = csvText[i];
+          const nextChar = csvText[i + 1];
+
+          if (inQuotes) {
+            if (char === '"' && nextChar === '"') {
+              currentField += '"';
+              i++;
+            } else if (char === '"') {
+              inQuotes = false;
+            } else {
+              currentField += char;
+            }
+          } else {
+            if (char === '"') {
+              inQuotes = true;
+            } else if (char === delimiter) {
+              currentRow.push(currentField.trim());
+              currentField = '';
+            } else if (char === '\r' && nextChar === '\n') {
+              currentRow.push(currentField.trim());
+              rows.push(currentRow);
+              currentRow = [];
+              currentField = '';
+              i++;
+            } else if (char === '\n' || char === '\r') {
+              currentRow.push(currentField.trim());
+              rows.push(currentRow);
+              currentRow = [];
+              currentField = '';
+            } else {
+              currentField += char;
+            }
+          }
+        }
+
+        if (currentField.length > 0 || currentRow.length > 0) {
+          currentRow.push(currentField.trim());
+          rows.push(currentRow);
+        }
+
+        return rows;
+      }
+
+      function parseScheduleFromCSV(csvText) {
+        if (!csvText || csvText.trim().startsWith('<!DOCTYPE') || csvText.trim().startsWith('<html')) {
+          return null;
+        }
+
+        const matrix = parseCSVRows(csvText);
+        if (!matrix || matrix.length < 2) return null;
+
+        let headerIdx = -1;
+        let colMap = {};
+
+        for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+          const rowNorm = matrix[r].map(normalizeText);
+          const idxId = rowNorm.findIndex(c => c === 'id' || c === 'codigo' || c === 'n°');
+          const idxAct = rowNorm.findIndex(c => c.includes('actividad') || c.includes('tema'));
+          const idxEstado = rowNorm.findIndex(c => c.includes('estado') || c.includes('estatus'));
+
+          if (idxAct !== -1 && (idxId !== -1 || idxEstado !== -1)) {
+            headerIdx = r;
+            colMap = {
+              id: idxId !== -1 ? idxId : 0,
+              empresa: rowNorm.findIndex(c => c.includes('empresa') || c.includes('area')),
+              fecha: rowNorm.findIndex(c => c.includes('fecha') || c.includes('frecuencia')),
+              hora: rowNorm.findIndex(c => c === 'hora' || c.includes('horario')),
+              unidad: rowNorm.findIndex(c => c.includes('unidad') || c.includes('entidad')),
+              actividad: idxAct,
+              detalle: rowNorm.findIndex(c => c.includes('detalle') || c.includes('alcance') || c.includes('descripcion')),
+              involucrados: rowNorm.findIndex(c => c.includes('involucrado') || c.includes('contacto') || c.includes('responsable')),
+              estado: idxEstado,
+              observaciones: rowNorm.findIndex(c => c.includes('observacion') || c.includes('nota'))
+            };
+            break;
+          }
+        }
+
+        if (headerIdx === -1) return null;
+
+        const parsed = [];
+        for (let r = headerIdx + 1; r < matrix.length; r++) {
+          const row = matrix[r];
+          if (!row || row.every(cell => !cell || !cell.trim())) continue;
+
+          const getVal = (idx, fallback = '') => (idx >= 0 && idx < row.length && row[idx] ? row[idx].trim() : fallback);
+
+          const actividad = getVal(colMap.actividad);
+          if (!actividad) continue;
+
+          let rawEstado = getVal(colMap.estado, 'Pendiente');
+          const estadoNorm = normalizeText(rawEstado);
+          let estadoFinal = rawEstado;
+          if (estadoNorm.includes('programad')) estadoFinal = 'Programada';
+          else if (estadoNorm.includes('curso')) estadoFinal = 'En Curso';
+          else if (estadoNorm.includes('preaprobad')) estadoFinal = 'Preaprobada';
+          else if (estadoNorm.includes('pendient')) estadoFinal = 'Pendiente';
+          else if (estadoNorm.includes('completad') || estadoNorm.includes('finalizad')) estadoFinal = 'Completada';
+          else if (estadoNorm.includes('cancelad')) estadoFinal = 'Cancelada';
+
+          parsed.push({
+            id: getVal(colMap.id, `ACT-${String(parsed.length + 1).padStart(2, '0')}`),
+            empresa: getVal(colMap.empresa, 'Arekuna'),
+            fecha: getVal(colMap.fecha, 'Por definir'),
+            hora: getVal(colMap.hora, 'N/A'),
+            unidad: getVal(colMap.unidad, 'General'),
+            actividad: actividad,
+            detalle: getVal(colMap.detalle, ''),
+            involucrados: getVal(colMap.involucrados, 'Por asignar'),
+            estado: estadoFinal,
+            observaciones: getVal(colMap.observaciones, '')
+          });
+        }
+
+        return parsed.length > 0 ? parsed : null;
+      }
+
+      async function fetchWithTimeout(url, timeoutMs = 6500) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const cacheBuster = (url.includes('?') ? '&' : '?') + '_ts=' + Date.now();
+          const response = await fetch(url + cacheBuster, {
+            method: 'GET',
+            mode: 'cors',
+            cache: 'no-store',
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (!response.ok) return null;
+          return await response.text();
+        } catch (err) {
+          clearTimeout(timer);
+          return null;
+        }
+      }
+
+      async function syncWithGoogleDrive(isManual = false) {
+        if (state.isSyncing) return;
+        state.isSyncing = true;
+
+        if (isManual) {
+          dom.syncSpinnerIcon.classList.add('animate-spin');
+        }
+
+        const endpointsToTry = [];
+        if (state.customCsvUrl && state.customCsvUrl.trim()) {
+          endpointsToTry.push(state.customCsvUrl.trim());
+        }
+        endpointsToTry.push(...DEFAULT_ENDPOINTS);
+
+        let remoteActivities = null;
+        for (const url of endpointsToTry) {
+          const csvText = await fetchWithTimeout(url);
+          if (csvText) {
+            const parsed = parseScheduleFromCSV(csvText);
+            if (parsed && parsed.length > 0) {
+              remoteActivities = parsed;
+              break;
+            }
+          }
+        }
+
+        const nowStr = new Date().toLocaleTimeString('es-VE', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+
+        if (remoteActivities) {
+          state.liveConnected = true;
+          const newHash = JSON.stringify(remoteActivities);
+
+          if (newHash !== state.lastDataHash) {
+            state.activities = remoteActivities;
+            state.lastDataHash = newHash;
+            refreshAllViews();
+          }
+
+          dom.syncStatusText.textContent = 'Sincronizado en vivo';
+          dom.syncPulseDot.className = 'animate-live-pulse absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+          dom.syncSolidDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400';
+          dom.dataSourceBadge.textContent = `Drive en vivo (${state.activities.length} registros)`;
+          dom.dataSourceBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium';
+          dom.lastSyncTimestamp.textContent = `Última sincronización: ${nowStr}`;
+        } else {
+          state.liveConnected = false;
+          dom.syncStatusText.textContent = 'Monitoreo activo (Caché Drive)';
+          dom.syncPulseDot.className = 'animate-live-pulse absolute inline-flex h-full w-full rounded-full bg-teal-300 opacity-75';
+          dom.syncSolidDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-300';
+          dom.dataSourceBadge.textContent = `Base Drive (${state.activities.length} registros)`;
+          dom.dataSourceBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium';
+          dom.lastSyncTimestamp.textContent = `Verificado: ${nowStr}`;
+        }
+
+        state.isSyncing = false;
+        state.countdown = POLL_INTERVAL_SECONDS;
+        dom.countdownText.textContent = `${state.countdown}s`;
+        dom.syncSpinnerIcon.classList.remove('animate-spin');
+      }
+
+      function startAutoPolling() {
+        setInterval(() => {
+          if (state.isSyncing) return;
+          state.countdown -= 1;
+          if (state.countdown <= 0) {
+            dom.countdownText.textContent = '0s';
+            syncWithGoogleDrive(false);
+          } else {
+            dom.countdownText.textContent = `${state.countdown}s`;
+          }
+        }, 1000);
+      }
+
+      // =========================================================================
+      // 6. FRANJA SPOTLIGHT DE PRÓXIMOS HITOS INMEDIATOS
+      // =========================================================================
+      function computeCountdownTag(fechaStr) {
+        const match = String(fechaStr || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (!match) return { label: 'Próximo', badgeClass: 'bg-teal-400/20 text-teal-200 border-teal-400/30' };
+
+        const day = parseInt(match[1], 10);
+        const month = parseInt(match[2], 10) - 1;
+        const year = parseInt(match[3], 10);
+        const target = new Date(year, month, day);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+        if (diffDays === 0) return { label: 'HOY • PRIORIDAD ALTA', badgeClass: 'bg-amber-400/25 text-amber-200 border-amber-400/40' };
+        if (diffDays === 1) return { label: 'MAÑANA • 1 DÍA', badgeClass: 'bg-amber-400/25 text-amber-200 border-amber-400/40' };
+        if (diffDays > 1 && diffDays <= 14) return { label: `EN ${diffDays} DÍAS`, badgeClass: 'bg-sky-400/20 text-sky-200 border-sky-400/30' };
+        if (diffDays < 0) return { label: 'FECHA RECIENTE', badgeClass: 'bg-slate-400/20 text-slate-200 border-slate-400/30' };
+        return { label: 'AGENDADA', badgeClass: 'bg-teal-400/20 text-teal-200 border-teal-400/30' };
+      }
+
+      function renderSpotlightStrip() {
+        // Priorizar actividades programadas con fecha específica (ACT-01, ACT-02, ACT-03)
+        const scheduledItems = state.activities.filter(a => a.estado === 'Programada');
+        const spotlightList = (scheduledItems.length > 0 ? scheduledItems : state.activities).slice(0, 3);
+
+        dom.spotlightGrid.innerHTML = spotlightList.map(item => {
+          const countdownInfo = computeCountdownTag(item.fecha);
+          const isHighlighted = state.highlightedId === item.id;
+          const activeBorder = isHighlighted ? 'ring-2 ring-teal-300 bg-white/15' : 'bg-white/[0.07] hover:bg-white/[0.13]';
+
+          return `
+            <button
+              type="button"
+              data-spotlight-id="${escapeHTML(item.id)}"
+              class="text-left p-3.5 rounded-xl border border-white/15 transition-all cursor-pointer flex flex-col justify-between ${activeBorder}"
+            >
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white/15 text-white">
+                    ${escapeHTML(item.id)} • ${escapeHTML(item.unidad)}
+                  </span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${countdownInfo.badgeClass}">
+                    ${countdownInfo.label}
+                  </span>
+                </div>
+                <p class="text-xs sm:text-sm font-bold text-white line-clamp-1">
+                  ${escapeHTML(item.actividad)}
+                </p>
+              </div>
+              <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
+                <span class="font-semibold text-teal-200">${escapeHTML(item.fecha)}</span>
+                <span class="bg-black/25 px-2 py-0.5 rounded text-slate-200 font-medium">${escapeHTML(item.hora)}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        dom.spotlightGrid.querySelectorAll('[data-spotlight-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-spotlight-id');
+            state.highlightedId = state.highlightedId === id ? null : id;
+            state.searchQuery = state.highlightedId ? id : '';
+            dom.searchInput.value = state.searchQuery;
+            refreshAllViews();
+          });
+        });
+      }
+
+      // =========================================================================
+      // 7. CLASIFICACIÓN DE HORIZONTE TEMPORAL, FILTRADO Y KPIs
+      // =========================================================================
+      function classifyHorizon(fechaStr) {
+        const f = normalizeText(fechaStr);
+        if (f.includes('2026') || f.includes('diciembre') || f.includes('viernes 11') || f.includes('martes 15')) {
+          return 'Diciembre 2026';
+        }
+        if (f.includes('miercoles') || f.includes('recurrente') || f.includes('inmediato') || f.includes('operativo')) {
+          return 'Recurrente / Inmediato';
+        }
+        if (f.includes('2027') || f.includes('enero')) {
+          return 'Enero / Principios 2027';
+        }
+        return 'Por agendar';
+      }
+
+      function getFilteredActivities() {
+        return state.activities.filter(item => {
+          if (state.statusFilter !== 'ALL') {
+            if (state.statusFilter === 'EN_CURSO_PREAPROBADA') {
+              if (item.estado !== 'En Curso' && item.estado !== 'Preaprobada') return false;
+            } else if (item.estado !== state.statusFilter) {
+              return false;
+            }
+          }
+
+          if (state.unitFilter !== 'ALL' && item.unidad !== state.unitFilter) {
+            return false;
+          }
+
+          if (state.searchQuery.trim() !== '') {
+            const q = normalizeText(state.searchQuery);
+            const haystack = normalizeText(
+              `${item.id} ${item.empresa} ${item.fecha} ${item.hora} ${item.unidad} ${item.actividad} ${item.detalle} ${item.involucrados} ${item.estado} ${item.observaciones}`
+            );
+            if (!haystack.includes(q)) return false;
+          }
+
+          return true;
+        });
+      }
+
+      function populateUnitSelect() {
+        const currentVal = state.unitFilter;
+        const units = Array.from(new Set(state.activities.map(a => a.unidad).filter(Boolean)));
+        dom.filterUnit.innerHTML = '<option value="ALL">Todas las unidades / entidades</option>';
+        units.forEach(u => {
+          const opt = document.createElement('option');
+          opt.value = u;
+          opt.textContent = u;
+          dom.filterUnit.appendChild(opt);
+        });
+        if (units.includes(currentVal)) {
+          dom.filterUnit.value = currentVal;
+        }
+      }
+
+      function updateKPIs() {
+        const total = state.activities.length;
+        const programadas = state.activities.filter(a => a.estado === 'Programada').length;
+        const activas = state.activities.filter(a => a.estado === 'En Curso' || a.estado === 'Preaprobada').length;
+        const pendientes = state.activities.filter(a => a.estado === 'Pendiente').length;
+
+        const pctNum = (val) => (total > 0 ? (val / total) * 100 : 0);
+        const pctStr = (val) => pctNum(val).toFixed(1) + '%';
+
+        dom.kpiTotal.textContent = total;
+
+        dom.kpiProgramadas.textContent = programadas;
+        dom.kpiProgramadasPct.textContent = pctStr(programadas);
+        dom.kpiProgramadasBar.style.width = `${pctNum(programadas)}%`;
+
+        dom.kpiActivas.textContent = activas;
+        dom.kpiActivasPct.textContent = pctStr(activas);
+        dom.kpiActivasBar.style.width = `${pctNum(activas)}%`;
+
+        dom.kpiPendientes.textContent = pendientes;
+        dom.kpiPendientesPct.textContent = pctStr(pendientes);
+        dom.kpiPendientesBar.style.width = `${pctNum(pendientes)}%`;
+      }
+
+      // =========================================================================
+      // 8. RENDERIZADO DE VISTAS: TABLA COMPACTA, KANBAN POR ESTADO Y TIMELINE
+      // =========================================================================
+      function createStatusBadgeHTML(estado) {
+        const st = STATUS_STYLES[estado] || STATUS_STYLES['Pendiente'];
+        return `
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap"
+            style="background-color: ${st.bg}; color: ${st.text};"
+          >
+            <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${st.dot};"></span>
+            ${escapeHTML(estado)}
+          </span>
+        `;
+      }
+
+      function updateActiveFilterBanner(filteredCount) {
+        const activeParts = [];
+        if (state.statusFilter !== 'ALL') {
+          activeParts.push(
+            state.statusFilter === 'EN_CURSO_PREAPROBADA'
+              ? 'Estado: En Curso / Preaprobada'
+              : `Estado: ${state.statusFilter}`
+          );
+        }
+        if (state.unitFilter !== 'ALL') activeParts.push(`Entidad: ${state.unitFilter}`);
+        if (state.searchQuery.trim() !== '') activeParts.push(`Búsqueda: "${state.searchQuery.trim()}"`);
+
+        if (activeParts.length > 0) {
+          dom.activeFilterBanner.classList.remove('hidden');
+          dom.activeFilterBanner.classList.add('flex');
+          dom.activeFilterDescription.textContent = activeParts.join('  •  ');
+          dom.filteredCountText.textContent = `Mostrando ${filteredCount} de ${state.activities.length} actividades`;
+        } else {
+          dom.activeFilterBanner.classList.add('hidden');
+          dom.activeFilterBanner.classList.remove('flex');
+        }
+      }
+
+      function renderScheduleViews() {
+        const filtered = getFilteredActivities();
+        updateActiveFilterBanner(filtered.length);
+
+        dom.tableViewContainer.classList.add('hidden');
+        dom.kanbanViewContainer.classList.add('hidden');
+        dom.kanbanViewContainer.classList.remove('grid');
+        dom.timelineViewContainer.classList.add('hidden');
+
+        if (filtered.length === 0) {
+          dom.emptyStateContainer.classList.remove('hidden');
+          return;
+        }
+
+        dom.emptyStateContainer.classList.add('hidden');
+
+        if (state.viewMode === 'table') {
+          dom.tableViewContainer.classList.remove('hidden');
+          renderTableRows(filtered);
+        } else if (state.viewMode === 'kanban') {
+          dom.kanbanViewContainer.classList.remove('hidden');
+          dom.kanbanViewContainer.classList.add('grid');
+          renderKanbanBoard(filtered);
+        } else {
+          dom.timelineViewContainer.classList.remove('hidden');
+          renderTimelineCards(filtered);
+        }
+      }
+
+      function renderTableRows(items) {
+        dom.scheduleTableBody.innerHTML = items.map((item, idx) => {
+          const isHighlight = state.highlightedId === item.id;
+          const rowBg = isHighlight
+            ? 'bg-teal-50/70'
+            : (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50');
+          const obsHTML = item.observaciones
+            ? `<span class="text-slate-600 text-xs leading-relaxed">${escapeHTML(item.observaciones)}</span>`
+            : `<span class="text-slate-400 italic text-xs">Sin observaciones</span>`;
+
+          return `
+            <tr class="${rowBg} hover:bg-[#1E40AF]/[0.03] transition-colors align-top">
+              <td class="py-3 px-3">
+                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-[#0F2942] border border-slate-200/80">
+                  ${escapeHTML(item.id)}
+                </span>
+              </td>
+              <td class="py-3 px-3">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-[#0F2942]/8 text-[#0F2942]">
+                  ${escapeHTML(item.empresa)}
+                </span>
+              </td>
+              <td class="py-3 px-3">
+                <div class="text-xs font-bold text-[#0F2942]">${escapeHTML(item.fecha)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${escapeHTML(classifyHorizon(item.fecha))}</div>
+              </td>
+              <td class="py-3 px-3">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">
+                  ${escapeHTML(item.hora)}
+                </span>
+              </td>
+              <td class="py-3 px-3">
+                <span class="text-xs font-bold text-[#1E40AF]">${escapeHTML(item.unidad)}</span>
+              </td>
+              <td class="py-3 px-3">
+                <div class="text-xs sm:text-sm font-bold text-[#0F2942] leading-snug">
+                  ${escapeHTML(item.actividad)}
+                </div>
+              </td>
+              <td class="py-3 px-3">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  ${escapeHTML(item.detalle || '—')}
+                </p>
+              </td>
+              <td class="py-3 px-3">
+                <div class="flex items-start gap-1.5 text-xs text-slate-700 font-medium">
+                  <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  <span>${escapeHTML(item.involucrados)}</span>
+                </div>
+              </td>
+              <td class="py-3 px-3">
+                ${createStatusBadgeHTML(item.estado)}
+              </td>
+              <td class="py-3 px-3">
+                ${obsHTML}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderKanbanBoard(items) {
+        const columns = ['Pendiente', 'Programada', 'En Curso', 'Preaprobada'];
+        // Agregar columnas extra si existen registros con otros estados (ej. Completada)
+        items.forEach(it => {
+          if (!columns.includes(it.estado)) columns.push(it.estado);
+        });
+
+        dom.kanbanViewContainer.innerHTML = columns.map(colStatus => {
+          const st = STATUS_STYLES[colStatus] || STATUS_STYLES['Pendiente'];
+          const colItems = items.filter(i => i.estado === colStatus);
+
+          const cardsHTML = colItems.length > 0
+            ? colItems.map(item => `
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-sm transition-all space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-[#0F2942]">
+                      ${escapeHTML(item.id)}
+                    </span>
+                    <span class="text-[11px] font-bold text-[#1E40AF] truncate">
+                      ${escapeHTML(item.unidad)}
+                    </span>
+                  </div>
+                  <h4 class="text-xs sm:text-sm font-bold text-[#0F2942] leading-snug">
+                    ${escapeHTML(item.actividad)}
+                  </h4>
+                  <p class="text-xs text-slate-500 leading-relaxed">
+                    ${escapeHTML(item.detalle)}
+                  </p>
+                  <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                    <span class="font-semibold text-slate-700">${escapeHTML(item.fecha)}</span>
+                    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">${escapeHTML(item.hora)}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500 flex items-center justify-between">
+                    <span>Área: <strong>${escapeHTML(item.empresa)}</strong></span>
+                    <span class="truncate max-w-[140px]" title="${escapeHTML(item.involucrados)}">${escapeHTML(item.involucrados)}</span>
+                  </div>
+                </div>
+              `).join('')
+            : `<div class="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Sin actividades</div>`;
+
+          return `
+            <div class="bg-slate-50/90 rounded-2xl border border-slate-200/80 p-3 flex flex-col gap-3">
+              <div class="flex items-center justify-between px-1">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${st.dot};"></span>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-[#0F2942]">${escapeHTML(colStatus)}</h3>
+                </div>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background-color: ${st.bg}; color: ${st.text};">
+                  ${colItems.length}
+                </span>
+              </div>
+              <div class="space-y-2.5">
+                ${cardsHTML}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderTimelineCards(items) {
+        dom.timelineViewContainer.innerHTML = items.map(item => {
+          const st = STATUS_STYLES[item.estado] || STATUS_STYLES['Pendiente'];
+          return `
+            <article class="relative pl-6 sm:pl-8 pb-2 border-l-2 border-slate-200 ml-2 sm:ml-3">
+              <span
+                class="absolute -left-[9px] top-4 w-4 h-4 rounded-full border-4 border-white shadow-xs"
+                style="background-color: ${st.dot};"
+              ></span>
+
+              <div class="bg-slate-50/70 hover:bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-[#1E40AF]/30 hover:shadow-sm transition-all">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200/70">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-lg bg-[#0F2942] text-white">
+                      ${escapeHTML(item.id)}
+                    </span>
+                    <span class="text-xs font-bold text-[#0D9488] bg-teal-50 px-2.5 py-0.5 rounded-lg border border-teal-200/70">
+                      ${escapeHTML(item.fecha)} • ${escapeHTML(item.hora)}
+                    </span>
+                    <span class="text-xs font-semibold text-slate-600 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">
+                      ${escapeHTML(item.empresa)} — ${escapeHTML(item.unidad)}
+                    </span>
+                  </div>
+                  <div>
+                    ${createStatusBadgeHTML(item.estado)}
+                  </div>
+                </div>
+
+                <div class="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <div class="lg:col-span-8">
+                    <h3 class="text-sm sm:text-base font-bold text-[#0F2942]">
+                      ${escapeHTML(item.actividad)}
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                      ${escapeHTML(item.detalle)}
+                    </p>
+                  </div>
+                  <div class="lg:col-span-4 bg-white p-3 rounded-xl border border-slate-200/80 space-y-2 text-xs">
+                    <div>
+                      <span class="text-slate-400 font-semibold uppercase text-[10px] block">Involucrados / Contactos</span>
+                      <span class="font-semibold text-slate-800">${escapeHTML(item.involucrados)}</span>
+                    </div>
+                    <div>
+                      <span class="text-slate-400 font-semibold uppercase text-[10px] block">Observaciones</span>
+                      <span class="text-slate-600">${item.observaciones ? escapeHTML(item.observaciones) : 'Sin observaciones adicionales'}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // =========================================================================
+      // 9. SOLUCIÓN DEFINITIVA DE REPORTE EJECUTIVO IMPRIMIBLE / PDF / DESCARGA
+      // =========================================================================
+      function buildPrintableReportHTML(forStandaloneWindow = false) {
+        // Calcular métricas actuales y registros filtrados
+        const filtered = getFilteredActivities();
+        const total = state.activities.length;
+        const programadas = state.activities.filter(a => a.estado === 'Programada').length;
+        const activas = state.activities.filter(a => a.estado === 'En Curso' || a.estado === 'Preaprobada').length;
+        const pendientes = state.activities.filter(a => a.estado === 'Pendiente').length;
+
+        const nowFormatted = new Date().toLocaleString('es-VE', {
+          dateStyle: 'long',
+          timeStyle: 'short'
+        });
+
+        const rowsHTML = filtered.map((item, idx) => {
+          const st = STATUS_STYLES[item.estado] || STATUS_STYLES['Pendiente'];
+          const bgRow = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
+          return `
+            <tr style="background-color: ${bgRow};">
+              <td style="padding: 7px 8px; border-bottom: 1px solid #CBD5E1; font-family: monospace; font-weight: 700; color: #0F2942; white-space: nowrap;">${escapeHTML(item.id)}</td>
+              <td style="padding: 7px 8px; border-bottom: 1px solid #CBD5E1; font-weight: 600; color: #334155;">${escapeHTML(item.empresa)}</td>
+              <td style="padding: 7px 8px; border-bottom: 1px solid #CBD5E1; font-weight: 700; color: #0F2942;">${escapeHTML(item.fecha)}</td>
+              <td style="padding: 7px 8px; border-bottom: 1px solid #CBD5E1; color: #475569; white-space: nowrap;">${escapeHTML(item.hora)}</td>
+              <td style="padding: 7px 8px; border-bottom: 1px solid #CBD5E1; font-weight: 700; color: #1E40AF;">${escapeHTML(item.unidad)}</td>
+              <td style="padding: 7px 8px; border-bottom: 1px solid #CBD5E1; font-weight: 700; color: #0F2942;">${escapeHTML(item.actividad)}</td>
+              <td style="padding: 7px 8px; border-bottom: 1px solid #CBD5E1; font-size: 9.5px; color: #475569; line-height: 1.3;">${escapeHTML(item.detalle || '—')}</td>
+              <td style="padding: 7px 8px; border-bottom: 1px solid #CBD5E1; color: #334155;">${escapeHTML(item.involucrados)}</td>
+              <td style="padding: 7px 8px; border-bottom: 1px solid #CBD5E1; white-space: nowrap;">
+                <span style="display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 9.5px; font-weight: 700; background-color: ${st.bg}; color: ${st.text}; border: 1px solid ${st.border};">
+                  ${escapeHTML(item.estado)}
+                </span>
+              </td>
+              <td style="padding: 7px 8px; border-bottom: 1px solid #CBD5E1; font-size: 9.5px; color: #475569;">${escapeHTML(item.observaciones || '—')}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const bodyInner = `
+          <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0F172A; max-width: 1120px; margin: 0 auto; padding: ${forStandaloneWindow ? '14px' : '0'};">
+            <!-- Encabezado Corporativo -->
+            <div style="display: flex; justify-content: space-between; align-items: center; background-color: #0F2942; color: #FFFFFF; padding: 14px 18px; border-radius: 10px; margin-bottom: 12px;">
+              <div>
+                <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.01em;">
+                  CRONOGRAMA DE ACTIVIDADES Y GESTIÓN OPERATIVA
+                </div>
+                <div style="font-size: 11px; color: #CBD5E1; margin-top: 2px;">
+                  Arekuna / Xiro • Reporte Ejecutivo de Planificación Regulatoria, Comercial y Operativa
+                </div>
+              </div>
+              <div style="text-align: right; font-size: 10px; color: #E2E8F0;">
+                <div style="font-weight: 700; color: #5EEAD4;">EMISIÓN OFICIAL</div>
+                <div>${escapeHTML(nowFormatted)}</div>
+                <div>Registros incluidos: ${filtered.length} de ${total}</div>
+              </div>
+            </div>
+
+            <!-- Resumen KPIs -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;">
+              <div style="border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px 12px; background: #F8FAFC;">
+                <div style="font-size: 9.5px; font-weight: 700; color: #475569; text-transform: uppercase;">Total Actividades</div>
+                <div style="font-size: 20px; font-weight: 800; color: #0F2942; margin-top: 2px;">${total} <span style="font-size: 11px; font-weight: 500; color: #64748B;">(100%)</span></div>
+              </div>
+              <div style="border: 1px solid #93C5FD; border-radius: 8px; padding: 10px 12px; background: #EFF6FF;">
+                <div style="font-size: 9.5px; font-weight: 700; color: #1E40AF; text-transform: uppercase;">Programadas / Próximas</div>
+                <div style="font-size: 20px; font-weight: 800; color: #1E40AF; margin-top: 2px;">${programadas} <span style="font-size: 11px; font-weight: 600;">(${total ? ((programadas / total) * 100).toFixed(1) : 0}%)</span></div>
+              </div>
+              <div style="border: 1px solid #5EEAD4; border-radius: 8px; padding: 10px 12px; background: #F0FDFA;">
+                <div style="font-size: 9.5px; font-weight: 700; color: #0F766E; text-transform: uppercase;">En Curso / Preaprobadas</div>
+                <div style="font-size: 20px; font-weight: 800; color: #0D9488; margin-top: 2px;">${activas} <span style="font-size: 11px; font-weight: 600;">(${total ? ((activas / total) * 100).toFixed(1) : 0}%)</span></div>
+              </div>
+              <div style="border: 1px solid #FCA5A5; border-radius: 8px; padding: 10px 12px; background: #FEF2F2;">
+                <div style="font-size: 9.5px; font-weight: 700; color: #991B1B; text-transform: uppercase;">Pendientes por Agendar</div>
+                <div style="font-size: 20px; font-weight: 800; color: #DC2626; margin-top: 2px;">${pendientes} <span style="font-size: 11px; font-weight: 600;">(${total ? ((pendientes / total) * 100).toFixed(1) : 0}%)</span></div>
+              </div>
+            </div>
+
+            <!-- Tabla Completa de Actividades -->
+            <table style="width: 100%; border-collapse: collapse; font-size: 10px; border: 1px solid #CBD5E1;">
+              <thead>
+                <tr style="background-color: #0F2942; color: #FFFFFF; text-align: left; font-size: 9px; text-transform: uppercase;">
+                  <th style="padding: 7px 8px;">ID</th>
+                  <th style="padding: 7px 8px;">Empresa</th>
+                  <th style="padding: 7px 8px;">Fecha / Frecuencia</th>
+                  <th style="padding: 7px 8px;">Hora</th>
+                  <th style="padding: 7px 8px;">Unidad / Entidad</th>
+                  <th style="padding: 7px 8px;">Actividad / Tema</th>
+                  <th style="padding: 7px 8px;">Detalle y Alcance</th>
+                  <th style="padding: 7px 8px;">Involucrados</th>
+                  <th style="padding: 7px 8px;">Estado</th>
+                  <th style="padding: 7px 8px;">Observaciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHTML}
+              </tbody>
+            </table>
+
+            <!-- Pie de página -->
+            <div style="margin-top: 10px; padding-top: 6px; border-top: 1px solid #CBD5E1; display: flex; justify-content: space-between; font-size: 9.5px; color: #64748B;">
+              <span>Arekuna / Xiro • Documento sincronizado con Google Drive (ID: ${DRIVE_FILE_ID})</span>
+              <span>Reporte Ejecutivo Horizontal</span>
+            </div>
+          </div>
+        `;
+
+        if (!forStandaloneWindow) {
+          return bodyInner;
+        }
+
+        return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Reporte Ejecutivo - Cronograma de Actividades Arekuna</title>
+  <style>
+    @page { size: letter landscape; margin: 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { margin: 0; padding: 0; background: #FFFFFF; }
+  </style>
+</head>
+<body>
+  ${bodyInner}
+  <script>
+    window.onload = function() {
+      setTimeout(function() {
+        window.focus();
+        window.print();
+      }, 250);
+    };
+  <\/script>
+</body>
+</html>`;
+      }
+
+      /**
+       * Estrategia triple infalible para Imprimir / Generar PDF:
+       * 1) Inyecta el reporte en #print-report-root (funciona con Ctrl+P o window.print en sandbox).
+       * 2) Intenta abrir ventana limpia con auto-impresión (ideal en navegador estándar).
+       * 3) Si el iframe/sandbox bloquea popups, ejecuta window.print() directamente sobre #print-report-root.
+       */
+      function generarReporteImprimible() {
+        // Preparar siempre el contenedor raíz @media print
+        dom.printReportRoot.innerHTML = buildPrintableReportHTML(false);
+
+        const standaloneHTML = buildPrintableReportHTML(true);
+        let popupOpened = false;
+
+        try {
+          const printWin = window.open('', '_blank', 'width=1180,height=820');
+          if (printWin && printWin.document) {
+            printWin.document.open();
+            printWin.document.write(standaloneHTML);
+            printWin.document.close();
+            popupOpened = true;
+          }
+        } catch (err) {
+          popupOpened = false;
+        }
+
+        if (!popupOpened) {
+          showToast('Preparando vista de impresión ejecutiva...');
+          setTimeout(() => {
+            try {
+              window.print();
+            } catch (e) {
+              descargarReporteHTML();
+            }
+          }, 150);
+        }
+      }
+
+      /**
+       * Respaldo 100% garantizado en cualquier entorno sandboxed: descarga un archivo .html
+       * listo para abrir en cualquier navegador o Microsoft Word e imprimir a PDF.
+       */
+      function descargarReporteHTML() {
+        const htmlContent = buildPrintableReportHTML(true);
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        link.href = url;
+        link.download = `Reporte_Cronograma_Arekuna_${dateStamp}.html`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        showToast('Reporte ejecutivo descargado. Ábrelo para imprimir o guardar como PDF.');
+      }
+
+      // =========================================================================
+      // 10. REFRESCO INTEGRAL Y MANEJADORES DE EVENTOS
+      // =========================================================================
+      function refreshAllViews() {
+        populateUnitSelect();
+        renderSpotlightStrip();
+        updateKPIs();
+        renderScheduleViews();
+      }
+
+      function clearAllFilters() {
+        state.searchQuery = '';
+        state.statusFilter = 'ALL';
+        state.unitFilter = 'ALL';
+        state.highlightedId = null;
+        dom.searchInput.value = '';
+        dom.filterStatus.value = 'ALL';
+        dom.filterUnit.value = 'ALL';
+        refreshAllViews();
+      }
+
+      document.querySelectorAll('[data-kpi-filter]').forEach(card => {
+        card.addEventListener('click', () => {
+          const filterVal = card.getAttribute('data-kpi-filter');
+          state.statusFilter = state.statusFilter === filterVal ? 'ALL' : filterVal;
+          dom.filterStatus.value = state.statusFilter === 'EN_CURSO_PREAPROBADA' ? 'ALL' : state.statusFilter;
+          refreshAllViews();
+        });
+      });
+
+      dom.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        if (!state.searchQuery) state.highlightedId = null;
+        renderScheduleViews();
+      });
+
+      dom.filterStatus.addEventListener('change', (e) => {
+        state.statusFilter = e.target.value;
+        refreshAllViews();
+      });
+
+      dom.filterUnit.addEventListener('change', (e) => {
+        state.unitFilter = e.target.value;
+        refreshAllViews();
+      });
+
+      dom.btnClearFilters.addEventListener('click', clearAllFilters);
+      dom.btnEmptyReset.addEventListener('click', clearAllFilters);
+
+      // Conmutador Triple de Vistas: Tabla | Kanban | Línea de Tiempo
+      function setActiveViewButton(mode) {
+        const activeCls = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#0F2942] shadow-xs transition-all cursor-pointer';
+        const inactiveCls = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0F2942] transition-all cursor-pointer';
+        dom.btnViewTable.className = mode === 'table' ? activeCls : inactiveCls;
+        dom.btnViewKanban.className = mode === 'kanban' ? activeCls : inactiveCls;
+        dom.btnViewTimeline.className = mode === 'timeline' ? activeCls : inactiveCls;
+      }
+
+      dom.btnViewTable.addEventListener('click', () => {
+        state.viewMode = 'table';
+        setActiveViewButton('table');
+        renderScheduleViews();
+      });
+
+      dom.btnViewKanban.addEventListener('click', () => {
+        state.viewMode = 'kanban';
+        setActiveViewButton('kanban');
+        renderScheduleViews();
+      });
+
+      dom.btnViewTimeline.addEventListener('click', () => {
+        state.viewMode = 'timeline';
+        setActiveViewButton('timeline');
+        renderScheduleViews();
+      });
+
+      // Botones Barra Superior
+      dom.btnSyncNow.addEventListener('click', () => syncWithGoogleDrive(true));
+      dom.btnPrint.addEventListener('click', generarReporteImprimible);
+      dom.btnDownloadReport.addEventListener('click', descargarReporteHTML);
+
+      // Preparar reporte automáticamente si el usuario presiona Ctrl+P / Cmd+P
+      window.addEventListener('beforeprint', () => {
+        dom.printReportRoot.innerHTML = buildPrintableReportHTML(false);
+      });
+
+      // Modal Configuración
+      dom.btnOpenConfig.addEventListener('click', () => {
+        dom.customCsvUrlInput.value = state.customCsvUrl;
+        dom.modalConnectionDetail.innerHTML = state.liveConnected
+          ? `<strong>Conexión activa en tiempo real:</strong> El tablero está leyendo cambios directamente desde Google Drive cada 10 segundos.`
+          : `El sistema intenta leer automáticamente el ID <code class="bg-slate-200/70 px-1 rounded">${DRIVE_FILE_ID}</code> cada 10 segundos. Si tu archivo en Drive es un <code class="bg-slate-200/70 px-1 rounded">.xlsx</code> privado, configura abajo el enlace CSV publicado para sincronizar modificaciones en vivo.`;
+        dom.configModal.classList.remove('hidden');
+        dom.configModal.classList.add('flex');
+      });
+
+      dom.btnCloseConfig.addEventListener('click', () => {
+        dom.configModal.classList.add('hidden');
+        dom.configModal.classList.remove('flex');
+      });
+
+      dom.configModal.addEventListener('click', (e) => {
+        if (e.target === dom.configModal) {
+          dom.configModal.classList.add('hidden');
+          dom.configModal.classList.remove('flex');
+        }
+      });
+
+      dom.btnSaveCsvUrl.addEventListener('click', () => {
+        const val = dom.customCsvUrlInput.value.trim();
+        state.customCsvUrl = val;
+        if (val) {
+          localStorage.setItem(STORAGE_KEY_URL, val);
+        } else {
+          localStorage.removeItem(STORAGE_KEY_URL);
+        }
+        dom.configModal.classList.add('hidden');
+        dom.configModal.classList.remove('flex');
+        syncWithGoogleDrive(true);
+      });
+
+      dom.btnResetCsvUrl.addEventListener('click', () => {
+        dom.customCsvUrlInput.value = '';
+        state.customCsvUrl = '';
+        localStorage.removeItem(STORAGE_KEY_URL);
+        syncWithGoogleDrive(true);
+      });
+
+      // =========================================================================
+      // 11. INICIALIZACIÓN AL CARGAR LA VENTANA
+      // =========================================================================
+      window.onload = function () {
+        refreshAllViews();
+        syncWithGoogleDrive(false);
+        startAutoPolling();
+      };
+    })();
+  </script>
+</body>
+</html>
